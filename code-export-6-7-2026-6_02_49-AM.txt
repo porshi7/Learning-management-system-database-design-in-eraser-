@@ -1,0 +1,273 @@
+//Authentication and RBAC
+
+users[color:blue,icon:user]{
+  id bigint [pk]
+  name varchar
+  email varchar [unique]
+  password varchar
+  phone varchar
+  avatar varchar
+  status enum('active','inactive','banned','pending')
+  email_verified_at timestamp
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+
+}
+
+roles[color:purple,icon:gcp-permissions]{
+  id bigint [pk]
+  name varchar
+  slug varchar [unique]
+  description text
+  created_at timestamp
+  updated_at timestamp
+
+}
+
+permissions[color:lavender,icon:lock]{
+  id bigint [pk]
+  name varchar
+  slug varchar [unique]
+  created_at timestamp
+  updated_at timestamp
+ 
+}
+
+role_user[color:blue,icon:lock]{
+ id bigint [pk]
+ user_id bigint [fk]
+ role_id bigint [fk]
+ assigned_at timestamp
+}
+
+permission_role[color:purple,icon:lock]{
+  id bigint [pk]
+  permission_id bigint
+  role_id bigint
+}
+
+//category module
+categories[color:green,icon:book]{
+ id bigint [pk]
+ parent_id bigint
+ name varchar
+ slug varchar [unique]
+ description text
+ icon varchar
+ status boolean
+ created_at timestamp
+ updated_at timestamp
+}
+
+//course module
+courses[color:indigo,icon:book]{
+  id bigint [pk]
+  category_id bigint
+  instructor_id bigint
+  title varchar
+  slug varchar [unique]
+  short_description text
+  description longtext
+  thumbnail varchar
+  price decimal (10,2)
+  level enum('bigenner','intermediate','advanced')
+  published_at timestamp
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp
+}
+
+course_sections[color:green,icon:section]{
+  id bigint [pk]
+  course_id bigint
+  title bigint
+  order_number int
+  created_at timestamp
+  updated_at timestamp
+}
+
+lessons[color:green,icon:book-open-text]{
+  id bigint [pk]
+  course_sections_id bigint
+  title varchar
+  slug varchar
+  video_url varchar
+  content longtext
+  duration int
+  is_preview boolean
+  oreder_number int
+  created_at timestamp
+  updated_at timestamp
+  }
+
+  lesson_resources[color:green,icon:aws-resource-explorer]{
+    id bigint [pk]
+    lessons_id bigint
+    file_name varchar
+    file_path varchar
+    created_at timestamp
+  }
+
+  //enrollment and progress
+  enrollments[color:indigo,icon:azure-device-enrollment]{
+    id bigint [pk]
+    user_id bigint
+    course_id bigint
+    status enum('active','completed','dropped')
+    progress float
+    enrolled_at timestamp
+    completed_at timestamp
+    created_at timestamp
+    updated_at timestamp
+  }
+
+  course_progress[color:indigo,icon:progress]{
+    id bigint [pk]
+    user_id bigint
+    course_id bigint
+    completed_percentage float
+    last_accessed_at timestamp
+  }
+
+  lesson_progress[color:green,icon:azure-programmable-connectivity]{
+    id bigint [pk]
+    user_id bigint
+    lessons_id bigint
+    is_completed boolean
+    watch_duration int
+  }
+
+  //quiz module
+  quizes[color:yellow,icon:question]{
+    id bigint [pk]
+    course_id bigint
+    title varchar
+    description varchar
+    time_limit int
+    total_marks int
+    passing_marks int 
+    created_at timestamp
+    updated_at timestamp
+  }
+
+  questions[color:yellow,icon:file-question]{
+    id bigint [pk]
+    quiz_id bigint 
+    question text
+    type enum('mcq','true_flase','short')
+    marks int
+    created_at timestamp
+  }
+
+  question_options[color:yellow,icon:option]{
+    id bigint [pk]
+    question_id bigint
+    option_text text
+    is_correct boolean
+  }
+
+  quiz_attempts[color:yellow,icon:task]{
+    id bigint [pk]
+    quiz_id bigint
+    user_id bigint
+    score float
+    started_at timestamp
+    submitted_at timestamp
+  }
+
+  //assingment module
+  assignments[color:red,icon:task]{
+    id bigint [pk]
+    course_id bigint
+    title varchar
+    description text
+    deadline timestamp
+    created_at timestamp
+    updated_at timestamp
+  }
+
+  assignment_submissions[color:red,icon:send]{
+    id bigint [pk]
+    assignment_id bigint
+    user_id bigint
+    file_path varchar
+    marks float
+    feedback text
+    submitted_at timestamp
+    created_at timestamp
+  }
+
+  //payment module
+  payments[color:purple,icon:payment]{
+    id bigint [pk]
+    user_id bigint
+    course_id bigint
+    amount decimal(10,2)
+    payment_method varchar
+    payment_status enum('pending','paid','failed')
+    transection_id varchar
+    paid_at timestamp
+    created_at timestamp
+  }
+
+  //notification 
+  notifications[color:cyan,icon:azure-notification-hubs]{
+    id bigint [pk]
+    user_id bigint
+    title varchar
+    message option_text
+    is_read boolean
+    created_at timestamp
+  }
+//relationship
+//RBAC
+users.id < role_user.user_id
+roles.id < role_user.role_id
+roles.id < permission_role.permission_id
+permissions.id < permission_role.permission_id
+
+//categories recursive
+categories.id < categories.parent_id
+
+//course 
+categories.id < courses.category_id
+users.id < courses.instructor_id
+// course structure
+courses.id < course_sections.course_id
+course_sections.id < lessons.course_sections_id
+lessons.id < lesson_resources.lessons_id
+
+//enrollment
+users.id < enrollments.course_id
+courses.id < enrollments.course_id
+
+//progress
+users.id < course_progress.course_id
+courses.id < course_progress.course_id
+users.id < lesson_progress.user_id
+lessons.id < lesson_progress.lessons_id
+
+//quiz
+courses.id < quizes.course_id
+quizes.id < questions.quiz_id 
+questions.id <  question_options.question_id
+quizes.id < quiz_attempts.quiz_id
+users.id < quiz_attempts.user_id
+
+//assignment
+courses.id < assignments.course_id
+assignments.id < assignment_submissions.assignment_id
+users.id < assignment_submissions.user_id
+
+//payment
+users.id < payments.user_id
+courses.id < payments.course_id
+
+//notification
+users.id < notifications.user_id
+
+
+
+
+
